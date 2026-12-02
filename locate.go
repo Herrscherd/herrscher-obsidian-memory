@@ -66,12 +66,12 @@ func fileURI(path string) string {
 	return (&url.URL{Scheme: "file", Path: path}).String()
 }
 
-func uncParts(path string) (host, rest string, ok bool) {
+func uncParts(path string) (string, string, bool) {
 	if !strings.HasPrefix(path, `\\`) && !strings.HasPrefix(path, "//") {
 		return "", "", false
 	}
 	body := strings.ReplaceAll(path[2:], `\`, "/")
-	host, rest, _ = strings.Cut(body, "/")
+	host, rest, _ := strings.Cut(body, "/")
 	return host, rest, host != ""
 }
 
