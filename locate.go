@@ -66,6 +66,9 @@ func fileURI(path string) string {
 	if isDrivePath(path) {
 		return (&url.URL{Scheme: fileScheme, Path: "/" + toSlashes(path)}).String()
 	}
+	if strings.HasPrefix(path, `\`) {
+		path = toSlashes(path)
+	}
 	return (&url.URL{Scheme: fileScheme, Path: path}).String()
 }
 
@@ -80,7 +83,7 @@ func parseUNC(path string) (uncPath, bool) {
 		return uncPath{}, false
 	}
 	host, rest, _ := strings.Cut(toSlashes(body), "/")
-	return uncPath{host: host, rest: rest}, host != ""
+	return uncPath{host: host, rest: rest}, host != "" && rest != ""
 }
 
 func stripExtendedPrefix(path string) string {

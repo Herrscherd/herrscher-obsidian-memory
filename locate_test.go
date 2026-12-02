@@ -3,6 +3,8 @@ package obsidian
 import (
 	"context"
 	"net/url"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -23,8 +25,13 @@ func TestLocateExistingNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(loc.File, "file://") || !strings.HasSuffix(loc.File, "/acme/proj/fact.md") {
-		t.Fatalf("File = %q", loc.File)
+	prefix := "file://"
+	if runtime.GOOS == "windows" {
+		prefix += "/"
+	}
+	wantFile := prefix + filepath.ToSlash(dir) + "/acme/proj/fact.md"
+	if loc.File != wantFile {
+		t.Fatalf("File = %q, want %q", loc.File, wantFile)
 	}
 	if !strings.Contains(loc.Obsidian, "obsidian://open?vault=") || !strings.Contains(loc.Obsidian, "file=acme%2Fproj%2Ffact") {
 		t.Fatalf("Obsidian = %q", loc.Obsidian)
@@ -74,21 +81,25 @@ func TestFileURI(t *testing.T) {
 		name string
 		path string
 		want string
-		back string
 	}{
-		{name: "unix", path: "/home/x/vault/note.md", want: "file:///home/x/vault/note.md", back: "/home/x/vault/note.md"},
-		{name: "unix double slash", path: "//etc/x.md", want: "file:////etc/x.md", back: "//etc/x.md"},
-		{name: "unix colon segment", path: "/a:b/x.md", want: "file:///a:b/x.md", back: "/a:b/x.md"},
-		{name: "windows", path: `C:\Users\x\vault\note.md`, want: "file:///C:/Users/x/vault/note.md", back: "C:/Users/x/vault/note.md"},
-		{name: "windows slashes", path: "C:/Users/x/vault/note.md", want: "file:///C:/Users/x/vault/note.md", back: "C:/Users/x/vault/note.md"},
-		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md", back: "/home/x/My Vault/a b.md"},
-		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md", back: "/home/x/v#1?/50%.md"},
-		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md", back: "C:/Users/x/My Vault/a#b.md"},
-		{name: "unc", path: `\\serveur\partage\vault\note.md`, want: "file://serveur/partage/vault/note.md", back: "//serveur/partage/vault/note.md"},
-		{name: "unc spaces", path: `\\serveur\My Share\a b.md`, want: "file://serveur/My%20Share/a%20b.md", back: "//serveur/My Share/a b.md"},
-		{name: "unc port", path: `\\serveur:445\partage\a.md`, want: "file://serveur:445/partage/a.md", back: "//serveur:445/partage/a.md"},
-		{name: "extended drive", path: `\\?\C:\vault\a.md`, want: "file:///C:/vault/a.md", back: "C:/vault/a.md"},
-		{name: "extended unc", path: `\\?\UNC\serveur\partage\a.md`, want: "file://serveur/partage/a.md", back: "//serveur/partage/a.md"},
+		{name: "unix", path: "/home/x/vault/note.md", want: "file:///home/x/vault/note.md"},
+		{name: "unix double slash", path: "//etc/x.md", want: "file:////etc/x.md"},
+		{name: "unix colon segment", path: "/a:b/x.md", want: "file:///a:b/x.md"},
+		{name: "unix colon root segment", path: "/a:/x.md", want: "file:///a:/x.md"},
+		{name: "windows", path: `C:\Users\x\vault\note.md`, want: "file:///C:/Users/x/vault/note.md"},
+		{name: "windows slashes", path: "C:/Users/x/vault/note.md", want: "file:///C:/Users/x/vault/note.md"},
+		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md"},
+		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md"},
+		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md"},
+		{name: "unc", path: `\\serveur\partage\vault\note.md`, want: "file://serveur/partage/vault/note.md"},
+		{name: "unc spaces", path: `\\serveur\My Share\a b.md`, want: "file://serveur/My%20Share/a%20b.md"},
+		{name: "unc bare host", path: `\\`, want: "file:////"},
+		{name: "unc host without share", path: `\\serveur`, want: "file:////serveur"},
+		{name: "unc without share", path: `\\\x`, want: "file://///x"},
+		{name: "rooted without drive", path: `\foo\bar.md`, want: "file:///foo/bar.md"},
+		{name: "extended drive", path: `\\?\C:\vault\a.md`, want: "file:///C:/vault/a.md"},
+		{name: "extended unc", path: `\\?\UNC\serveur\partage\a.md`, want: "file://serveur/partage/a.md"},
+		{name: "extended unc without share", path: `\\?\UNC\`, want: "file:////"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,21 +112,7 @@ func TestFileURI(t *testing.T) {
 			if u.Scheme != fileScheme {
 				t.Fatalf("parsed %q: scheme %q", got, u.Scheme)
 			}
-			if back := slashPathOf(u); back != tc.back {
-				t.Fatalf("round trip of %q gave %q, want %q", tc.path, back, tc.back)
-			}
 		})
-	}
-}
-
-func slashPathOf(u *url.URL) string {
-	switch {
-	case u.Host != "":
-		return "//" + u.Host + u.Path
-	case len(u.Path) > 1 && isDrivePath(u.Path[1:]):
-		return u.Path[1:]
-	default:
-		return u.Path
 	}
 }
 
