@@ -103,6 +103,9 @@ func TestFileURI(t *testing.T) {
 		{name: "unc empty share", path: `\\serveur\\x`, want: "file:////serveur//x"},
 		{name: "extended drive without slash", path: `\\?\C:`, want: "file:///C:"},
 		{name: "bare drive", path: "C:", want: "file:///C:"},
+		{name: "drive relative", path: "C:foo", want: "file:C:foo"},
+		{name: "drive relative backslash", path: `C:foo\bar.md`, want: "file:C:foo/bar.md"},
+		{name: "slash root colon segment", path: "/:/x", want: "file:///:/x"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -114,6 +117,9 @@ func TestFileURI(t *testing.T) {
 			must(t, err)
 			if u.Scheme != fileScheme {
 				t.Fatalf("parsed %q: scheme %q", got, u.Scheme)
+			}
+			if again := u.String(); again != got {
+				t.Fatalf("url.Parse(%q) re-encodes as %q", got, again)
 			}
 		})
 	}

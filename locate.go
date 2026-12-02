@@ -66,6 +66,9 @@ func fileURI(path string) string {
 	if isDrivePath(path) {
 		return (&url.URL{Scheme: fileScheme, Path: "/" + toSlashes(path)}).String()
 	}
+	if isDriveRelativePath(path) {
+		return (&url.URL{Scheme: fileScheme, Opaque: toSlashes(path)}).String()
+	}
 	if strings.HasPrefix(path, `\`) {
 		path = toSlashes(path)
 	}
@@ -102,9 +105,21 @@ func toSlashes(path string) string {
 }
 
 func isDrivePath(path string) bool {
-	if len(path) < 2 || path[1] != ':' || (len(path) > 2 && path[2] != '\\' && path[2] != '/') {
+	return hasDriveLetter(path) && (len(path) == 2 || isSeparator(path[2]))
+}
+
+func isDriveRelativePath(path string) bool {
+	return hasDriveLetter(path) && len(path) > 2 && !isSeparator(path[2])
+}
+
+func hasDriveLetter(path string) bool {
+	if len(path) < 2 || path[1] != ':' {
 		return false
 	}
 	letter := path[0]
 	return ('a' <= letter && letter <= 'z') || ('A' <= letter && letter <= 'Z')
+}
+
+func isSeparator(c byte) bool {
+	return c == '\\' || c == '/'
 }
