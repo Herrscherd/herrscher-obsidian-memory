@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
@@ -41,10 +42,31 @@ func (m *Memory) locateUnlocked(key string) (contracts.Location, error) {
 	}
 	abs := filepath.Join(m.root.Name(), rel)
 	vault := filepath.Base(m.root.Name())
-	obs := fmt.Sprintf("obsidian://open?vault=%s&file=%s",
-		url.QueryEscape(vault), url.QueryEscape(key))
 	return contracts.Location{
-		Obsidian: obs,
-		File:     (&url.URL{Scheme: "file", Path: abs}).String(),
+		Obsidian: obsidianURI(vault, key),
+		File:     fileURI(filepath.ToSlash(abs)),
 	}, nil
+}
+
+func obsidianURI(vault, key string) string {
+	return "obsidian://open?vault=" + queryEscape(vault) + "&file=" + queryEscape(key)
+}
+
+func queryEscape(s string) string {
+	return strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
+}
+
+func fileURI(path string) string {
+	if isDrivePath(path) {
+		path = "/" + strings.ReplaceAll(path, `\`, "/")
+	}
+	return (&url.URL{Scheme: "file", Path: path}).String()
+}
+
+func isDrivePath(path string) bool {
+	if len(path) < 3 || path[1] != ':' || (path[2] != '\\' && path[2] != '/') {
+		return false
+	}
+	letter := path[0]
+	return ('a' <= letter && letter <= 'z') || ('A' <= letter && letter <= 'Z')
 }

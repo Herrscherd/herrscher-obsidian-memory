@@ -2,6 +2,7 @@ package obsidian
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -65,5 +66,59 @@ func TestLocateEncodesSpacesInPath(t *testing.T) {
 	}
 	if !strings.HasPrefix(loc.File, "file://") || !strings.HasSuffix(loc.File, "/a/b.md") {
 		t.Fatalf("file URI = %q", loc.File)
+	}
+}
+
+func TestFileURI(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		want string
+	}{
+		{name: "unix", path: "/home/x/vault/note.md", want: "file:///home/x/vault/note.md"},
+		{name: "windows", path: `C:\Users\x\vault\note.md`, want: "file:///C:/Users/x/vault/note.md"},
+		{name: "windows slashes", path: "C:/Users/x/vault/note.md", want: "file:///C:/Users/x/vault/note.md"},
+		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md"},
+		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md"},
+		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := fileURI(tc.path)
+			if got != tc.want {
+				t.Fatalf("fileURI(%q) = %q, want %q", tc.path, got, tc.want)
+			}
+			u, err := url.Parse(got)
+			must(t, err)
+			if u.Scheme != "file" || u.Host != "" {
+				t.Fatalf("parsed %q: scheme %q host %q", got, u.Scheme, u.Host)
+			}
+			back := u.Path
+			if len(back) >= 3 && back[0] == '/' && back[2] == ':' {
+				back = back[1:]
+			}
+			if want := strings.ReplaceAll(tc.path, `\`, "/"); back != want {
+				t.Fatalf("round trip of %q gave %q, want %q", tc.path, back, want)
+			}
+		})
+	}
+}
+
+func TestObsidianURIEncodesSpaces(t *testing.T) {
+	got := obsidianURI("My Vault", "a b/c")
+	want := "obsidian://open?vault=My%20Vault&file=a%20b%2Fc"
+	if got != want {
+		t.Fatalf("obsidianURI = %q, want %q", got, want)
+	}
+}
+
+func TestLocateKeyWithSpaces(t *testing.T) {
+	m := mustNew(t, t.TempDir())
+	closeOnCleanup(t, m)
+	must(t, m.Record(context.Background(), contracts.Node{Key: "a b/c", Kind: contracts.KindDecision}))
+	loc, err := m.Locate(context.Background(), "a b/c")
+	must(t, err)
+	if strings.Contains(loc.Obsidian, "+") || !strings.Contains(loc.Obsidian, "file=a%20b%2Fc") {
+		t.Fatalf("Obsidian = %q", loc.Obsidian)
 	}
 }
