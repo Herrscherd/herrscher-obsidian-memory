@@ -11,6 +11,8 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
+const fileScheme = "file"
+
 var _ contracts.Locator = (*Memory)(nil)
 
 // Locate renvoie les URIs ouvrables de la note du Key. La mémoire résout
@@ -59,12 +61,12 @@ func queryEscape(s string) string {
 func fileURI(path string) string {
 	path = stripExtendedPrefix(path)
 	if unc, ok := parseUNC(path); ok {
-		return (&url.URL{Scheme: "file", Host: unc.host, Path: "/" + unc.rest}).String()
+		return (&url.URL{Scheme: fileScheme, Host: unc.host, Path: "/" + unc.rest}).String()
 	}
 	if isDrivePath(path) {
-		return (&url.URL{Scheme: "file", Path: "/" + toSlashes(path)}).String()
+		return (&url.URL{Scheme: fileScheme, Path: "/" + toSlashes(path)}).String()
 	}
-	return (&url.URL{Scheme: "file", Path: path}).String()
+	return (&url.URL{Scheme: fileScheme, Path: path}).String()
 }
 
 type uncPath struct {

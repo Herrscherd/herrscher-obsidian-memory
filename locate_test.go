@@ -98,7 +98,7 @@ func TestFileURI(t *testing.T) {
 			}
 			u, err := url.Parse(got)
 			must(t, err)
-			if u.Scheme != "file" {
+			if u.Scheme != fileScheme {
 				t.Fatalf("parsed %q: scheme %q", got, u.Scheme)
 			}
 			if back := slashPathOf(u); back != tc.back {
