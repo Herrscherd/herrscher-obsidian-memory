@@ -105,6 +105,7 @@ func TestFileURI(t *testing.T) {
 		{name: "bare drive", path: "C:", want: "file:///C:"},
 		{name: "drive relative", path: "C:foo", want: "file:C:foo"},
 		{name: "drive relative backslash", path: `C:foo\bar.md`, want: "file:C:foo/bar.md"},
+		{name: "drive relative reserved", path: "C:a#b?c d.md", want: "file:C:a%23b%3Fc%20d.md"},
 		{name: "slash root colon segment", path: "/:/x", want: "file:///:/x"},
 	}
 	for _, tc := range cases {

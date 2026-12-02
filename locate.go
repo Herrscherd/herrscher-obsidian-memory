@@ -67,7 +67,7 @@ func fileURI(path string) string {
 		return (&url.URL{Scheme: fileScheme, Path: "/" + toSlashes(path)}).String()
 	}
 	if isDriveRelativePath(path) {
-		return (&url.URL{Scheme: fileScheme, Opaque: toSlashes(path)}).String()
+		return (&url.URL{Scheme: fileScheme, Opaque: escapedPath(toSlashes(path))}).String()
 	}
 	if strings.HasPrefix(path, `\`) {
 		path = toSlashes(path)
@@ -98,6 +98,10 @@ func stripExtendedPrefix(path string) string {
 		return rest
 	}
 	return path
+}
+
+func escapedPath(path string) string {
+	return (&url.URL{Path: path}).EscapedPath()
 }
 
 func toSlashes(path string) string {
