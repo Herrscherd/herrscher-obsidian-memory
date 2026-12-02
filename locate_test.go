@@ -74,16 +74,21 @@ func TestFileURI(t *testing.T) {
 		name string
 		path string
 		want string
+		back string
 	}{
-		{name: "unix", path: "/home/x/vault/note.md", want: "file:///home/x/vault/note.md"},
-		{name: "windows", path: `C:\Users\x\vault\note.md`, want: "file:///C:/Users/x/vault/note.md"},
-		{name: "windows slashes", path: "C:/Users/x/vault/note.md", want: "file:///C:/Users/x/vault/note.md"},
-		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md"},
-		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md"},
-		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md"},
-		{name: "unc", path: `\\serveur\partage\vault\note.md`, want: "file://serveur/partage/vault/note.md"},
-		{name: "unc slashes", path: "//serveur/partage/vault/note.md", want: "file://serveur/partage/vault/note.md"},
-		{name: "unc spaces", path: `\\serveur\My Share\a b.md`, want: "file://serveur/My%20Share/a%20b.md"},
+		{name: "unix", path: "/home/x/vault/note.md", want: "file:///home/x/vault/note.md", back: "/home/x/vault/note.md"},
+		{name: "unix double slash", path: "//etc/x.md", want: "file:////etc/x.md", back: "//etc/x.md"},
+		{name: "unix colon segment", path: "/a:b/x.md", want: "file:///a:b/x.md", back: "/a:b/x.md"},
+		{name: "windows", path: `C:\Users\x\vault\note.md`, want: "file:///C:/Users/x/vault/note.md", back: "C:/Users/x/vault/note.md"},
+		{name: "windows slashes", path: "C:/Users/x/vault/note.md", want: "file:///C:/Users/x/vault/note.md", back: "C:/Users/x/vault/note.md"},
+		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md", back: "/home/x/My Vault/a b.md"},
+		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md", back: "/home/x/v#1?/50%.md"},
+		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md", back: "C:/Users/x/My Vault/a#b.md"},
+		{name: "unc", path: `\\serveur\partage\vault\note.md`, want: "file://serveur/partage/vault/note.md", back: "//serveur/partage/vault/note.md"},
+		{name: "unc spaces", path: `\\serveur\My Share\a b.md`, want: "file://serveur/My%20Share/a%20b.md", back: "//serveur/My Share/a b.md"},
+		{name: "unc port", path: `\\serveur:445\partage\a.md`, want: "file://serveur:445/partage/a.md", back: "//serveur:445/partage/a.md"},
+		{name: "extended drive", path: `\\?\C:\vault\a.md`, want: "file:///C:/vault/a.md", back: "C:/vault/a.md"},
+		{name: "extended unc", path: `\\?\UNC\serveur\partage\a.md`, want: "file://serveur/partage/a.md", back: "//serveur/partage/a.md"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -96,17 +101,21 @@ func TestFileURI(t *testing.T) {
 			if u.Scheme != "file" {
 				t.Fatalf("parsed %q: scheme %q", got, u.Scheme)
 			}
-			back := u.Path
-			switch {
-			case u.Host != "":
-				back = "//" + u.Host + back
-			case len(back) >= 3 && back[0] == '/' && back[2] == ':':
-				back = back[1:]
-			}
-			if want := strings.ReplaceAll(tc.path, `\`, "/"); back != want {
-				t.Fatalf("round trip of %q gave %q, want %q", tc.path, back, want)
+			if back := slashPathOf(u); back != tc.back {
+				t.Fatalf("round trip of %q gave %q, want %q", tc.path, back, tc.back)
 			}
 		})
+	}
+}
+
+func slashPathOf(u *url.URL) string {
+	switch {
+	case u.Host != "":
+		return "//" + u.Host + u.Path
+	case len(u.Path) > 1 && isDrivePath(u.Path[1:]):
+		return u.Path[1:]
+	default:
+		return u.Path
 	}
 }
 

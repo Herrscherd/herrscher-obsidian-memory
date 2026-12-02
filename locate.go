@@ -44,7 +44,7 @@ func (m *Memory) locateUnlocked(key string) (contracts.Location, error) {
 	vault := filepath.Base(m.root.Name())
 	return contracts.Location{
 		Obsidian: obsidianURI(vault, key),
-		File:     fileURI(filepath.ToSlash(abs)),
+		File:     fileURI(abs),
 	}, nil
 }
 
@@ -57,22 +57,42 @@ func queryEscape(s string) string {
 }
 
 func fileURI(path string) string {
-	if host, rest, ok := uncParts(path); ok {
-		return (&url.URL{Scheme: "file", Host: host, Path: "/" + rest}).String()
+	path = stripExtendedPrefix(path)
+	if unc, ok := parseUNC(path); ok {
+		return (&url.URL{Scheme: "file", Host: unc.host, Path: "/" + unc.rest}).String()
 	}
 	if isDrivePath(path) {
-		path = "/" + strings.ReplaceAll(path, `\`, "/")
+		return (&url.URL{Scheme: "file", Path: "/" + toSlashes(path)}).String()
 	}
 	return (&url.URL{Scheme: "file", Path: path}).String()
 }
 
-func uncParts(path string) (string, string, bool) {
-	if !strings.HasPrefix(path, `\\`) && !strings.HasPrefix(path, "//") {
-		return "", "", false
+type uncPath struct {
+	host string
+	rest string
+}
+
+func parseUNC(path string) (uncPath, bool) {
+	body, ok := strings.CutPrefix(path, `\\`)
+	if !ok {
+		return uncPath{}, false
 	}
-	body := strings.ReplaceAll(path[2:], `\`, "/")
-	host, rest, _ := strings.Cut(body, "/")
-	return host, rest, host != ""
+	host, rest, _ := strings.Cut(toSlashes(body), "/")
+	return uncPath{host: host, rest: rest}, host != ""
+}
+
+func stripExtendedPrefix(path string) string {
+	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {
+		return `\\` + rest
+	}
+	if rest, ok := strings.CutPrefix(path, `\\?\`); ok {
+		return rest
+	}
+	return path
+}
+
+func toSlashes(path string) string {
+	return strings.ReplaceAll(path, `\`, "/")
 }
 
 func isDrivePath(path string) bool {
