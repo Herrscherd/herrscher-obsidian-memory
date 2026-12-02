@@ -81,6 +81,9 @@ func TestFileURI(t *testing.T) {
 		{name: "unix spaces", path: "/home/x/My Vault/a b.md", want: "file:///home/x/My%20Vault/a%20b.md"},
 		{name: "unix special", path: "/home/x/v#1?/50%.md", want: "file:///home/x/v%231%3F/50%25.md"},
 		{name: "windows special", path: `C:\Users\x\My Vault\a#b.md`, want: "file:///C:/Users/x/My%20Vault/a%23b.md"},
+		{name: "unc", path: `\\serveur\partage\vault\note.md`, want: "file://serveur/partage/vault/note.md"},
+		{name: "unc slashes", path: "//serveur/partage/vault/note.md", want: "file://serveur/partage/vault/note.md"},
+		{name: "unc spaces", path: `\\serveur\My Share\a b.md`, want: "file://serveur/My%20Share/a%20b.md"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,11 +93,14 @@ func TestFileURI(t *testing.T) {
 			}
 			u, err := url.Parse(got)
 			must(t, err)
-			if u.Scheme != "file" || u.Host != "" {
-				t.Fatalf("parsed %q: scheme %q host %q", got, u.Scheme, u.Host)
+			if u.Scheme != "file" {
+				t.Fatalf("parsed %q: scheme %q", got, u.Scheme)
 			}
 			back := u.Path
-			if len(back) >= 3 && back[0] == '/' && back[2] == ':' {
+			switch {
+			case u.Host != "":
+				back = "//" + u.Host + back
+			case len(back) >= 3 && back[0] == '/' && back[2] == ':':
 				back = back[1:]
 			}
 			if want := strings.ReplaceAll(tc.path, `\`, "/"); back != want {

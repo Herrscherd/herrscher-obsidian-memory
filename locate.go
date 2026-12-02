@@ -57,10 +57,22 @@ func queryEscape(s string) string {
 }
 
 func fileURI(path string) string {
+	if host, rest, ok := uncParts(path); ok {
+		return (&url.URL{Scheme: "file", Host: host, Path: "/" + rest}).String()
+	}
 	if isDrivePath(path) {
 		path = "/" + strings.ReplaceAll(path, `\`, "/")
 	}
 	return (&url.URL{Scheme: "file", Path: path}).String()
+}
+
+func uncParts(path string) (host, rest string, ok bool) {
+	if !strings.HasPrefix(path, `\\`) && !strings.HasPrefix(path, "//") {
+		return "", "", false
+	}
+	body := strings.ReplaceAll(path[2:], `\`, "/")
+	host, rest, _ = strings.Cut(body, "/")
+	return host, rest, host != ""
 }
 
 func isDrivePath(path string) bool {
