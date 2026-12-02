@@ -83,7 +83,8 @@ func parseUNC(path string) (uncPath, bool) {
 		return uncPath{}, false
 	}
 	host, rest, _ := strings.Cut(toSlashes(body), "/")
-	return uncPath{host: host, rest: rest}, host != "" && rest != ""
+	share, _, _ := strings.Cut(rest, "/")
+	return uncPath{host: host, rest: rest}, host != "" && share != ""
 }
 
 func stripExtendedPrefix(path string) string {
@@ -101,7 +102,7 @@ func toSlashes(path string) string {
 }
 
 func isDrivePath(path string) bool {
-	if len(path) < 3 || path[1] != ':' || (path[2] != '\\' && path[2] != '/') {
+	if len(path) < 2 || path[1] != ':' || (len(path) > 2 && path[2] != '\\' && path[2] != '/') {
 		return false
 	}
 	letter := path[0]

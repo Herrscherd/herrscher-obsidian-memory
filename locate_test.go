@@ -25,11 +25,11 @@ func TestLocateExistingNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	prefix := "file://"
+	wantPath := filepath.ToSlash(filepath.Join(dir, "acme", "proj", "fact.md"))
 	if runtime.GOOS == "windows" {
-		prefix += "/"
+		wantPath = "/" + wantPath
 	}
-	wantFile := prefix + filepath.ToSlash(dir) + "/acme/proj/fact.md"
+	wantFile := (&url.URL{Scheme: fileScheme, Path: wantPath}).String()
 	if loc.File != wantFile {
 		t.Fatalf("File = %q, want %q", loc.File, wantFile)
 	}
@@ -100,6 +100,9 @@ func TestFileURI(t *testing.T) {
 		{name: "extended drive", path: `\\?\C:\vault\a.md`, want: "file:///C:/vault/a.md"},
 		{name: "extended unc", path: `\\?\UNC\serveur\partage\a.md`, want: "file://serveur/partage/a.md"},
 		{name: "extended unc without share", path: `\\?\UNC\`, want: "file:////"},
+		{name: "unc empty share", path: `\\serveur\\x`, want: "file:////serveur//x"},
+		{name: "extended drive without slash", path: `\\?\C:`, want: "file:///C:"},
+		{name: "bare drive", path: "C:", want: "file:///C:"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
