@@ -20,6 +20,7 @@ func init() {
 				{Key: "vault", Env: "OBSIDIAN_VAULT", Help: "path to the memory vault directory (default ~/.herrscher/memory)", Required: false},
 				{Key: "node-budget", Env: "OBSIDIAN_NODE_BUDGET", Help: "per-node Body budget in runes; 0 disables (default 2000)", Required: false},
 			},
+			EnvPrefixes: []string{"OBSIDIAN_"},
 		},
 		Memory: func(_ context.Context, cfg contracts.PluginConfig) (contracts.Memory, error) {
 			root := cfg.Get("vault")
