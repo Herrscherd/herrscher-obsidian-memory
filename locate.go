@@ -45,8 +45,8 @@ func (m *Memory) locateUnlocked(key string) (contracts.Location, error) {
 	abs := filepath.Join(m.root.Name(), rel)
 	vault := filepath.Base(m.root.Name())
 	return contracts.Location{
-		Obsidian: obsidianURI(vault, key),
-		File:     fileURI(abs),
+		Link: obsidianURI(vault, key),
+		File: fileURI(abs),
 	}, nil
 }
 
