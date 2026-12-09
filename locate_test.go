@@ -33,8 +33,8 @@ func TestLocateExistingNode(t *testing.T) {
 	if loc.File != wantFile {
 		t.Fatalf("File = %q, want %q", loc.File, wantFile)
 	}
-	if !strings.Contains(loc.Obsidian, "obsidian://open?vault=") || !strings.Contains(loc.Obsidian, "file=acme%2Fproj%2Ffact") {
-		t.Fatalf("Obsidian = %q", loc.Obsidian)
+	if !strings.Contains(loc.Link, "obsidian://open?vault=") || !strings.Contains(loc.Link, "file=acme%2Fproj%2Ffact") {
+		t.Fatalf("Link = %q", loc.Link)
 	}
 }
 
@@ -141,7 +141,7 @@ func TestLocateKeyWithSpaces(t *testing.T) {
 	must(t, m.Record(context.Background(), contracts.Node{Key: "a b/c", Kind: contracts.KindDecision}))
 	loc, err := m.Locate(context.Background(), "a b/c")
 	must(t, err)
-	if strings.Contains(loc.Obsidian, "+") || !strings.Contains(loc.Obsidian, "file=a%20b%2Fc") {
-		t.Fatalf("Obsidian = %q", loc.Obsidian)
+	if strings.Contains(loc.Link, "+") || !strings.Contains(loc.Link, "file=a%20b%2Fc") {
+		t.Fatalf("Link = %q", loc.Link)
 	}
 }
