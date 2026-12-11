@@ -43,7 +43,7 @@ func TestSetupChecksTheVaultFolder(t *testing.T) {
 		"to create":        {filepath.Join(dir, "new"), "obsidian.setup.create", contracts.SetupPassed},
 		"without a parent": {filepath.Join(dir, "a", "b"), "obsidian.setup.bad", contracts.SetupFailed},
 		"a file":           {file, "obsidian.setup.bad", contracts.SetupFailed},
-		"relative":         {"relative/vault", "obsidian.setup.bad", contracts.SetupFailed},
+		"relative":         {".", "obsidian.setup.bad", contracts.SetupFailed},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
