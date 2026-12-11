@@ -2,9 +2,9 @@ module github.com/Herrscherd/herrscher-obsidian-memory
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
-require github.com/Herrscherd/herrscher-contracts v0.74.1-0.20261209042636-1f9a52587fd8
+require github.com/Herrscherd/herrscher-contracts v0.76.1-0.20261211050523-82153e0fd522
 
 require (
 	github.com/bahlo/generic-list-go v0.2.0 // indirect

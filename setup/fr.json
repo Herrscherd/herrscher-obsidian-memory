@@ -1,0 +1,42 @@
+[
+  {
+    "id": "obsidian.setup.about",
+    "description": "Description of the Obsidian memory module",
+    "other": "notes dans un coffre Obsidian"
+  },
+  {
+    "id": "obsidian.setup.vault",
+    "description": "Label of the Obsidian vault field",
+    "other": "coffre Obsidian"
+  },
+  {
+    "id": "obsidian.setup.vault_hint",
+    "description": "Hint of the Obsidian vault field",
+    "other": "chemin absolu du dossier du coffre"
+  },
+  {
+    "id": "obsidian.setup.probe",
+    "description": "Action that checks the vault folder",
+    "other": "vérifier le dossier"
+  },
+  {
+    "id": "obsidian.setup.ok",
+    "description": "Probe result: the vault folder is writable",
+    "other": "dossier accessible en écriture"
+  },
+  {
+    "id": "obsidian.setup.create",
+    "description": "Probe result: the vault folder does not exist but its parent does",
+    "other": "le dossier sera créé à la première écriture"
+  },
+  {
+    "id": "obsidian.setup.empty",
+    "description": "Probe result: no vault path was entered",
+    "other": "aucun chemin saisi"
+  },
+  {
+    "id": "obsidian.setup.bad",
+    "description": "Probe result: the vault folder cannot be used",
+    "other": "dossier inutilisable : {{.Err}}"
+  }
+]
