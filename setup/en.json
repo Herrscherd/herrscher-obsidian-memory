@@ -1,0 +1,42 @@
+[
+  {
+    "id": "obsidian.setup.about",
+    "description": "Description of the Obsidian memory module",
+    "other": "notes in an Obsidian vault"
+  },
+  {
+    "id": "obsidian.setup.vault",
+    "description": "Label of the Obsidian vault field",
+    "other": "Obsidian vault"
+  },
+  {
+    "id": "obsidian.setup.vault_hint",
+    "description": "Hint of the Obsidian vault field",
+    "other": "absolute path of the vault folder"
+  },
+  {
+    "id": "obsidian.setup.probe",
+    "description": "Action that checks the vault folder",
+    "other": "check the folder"
+  },
+  {
+    "id": "obsidian.setup.ok",
+    "description": "Probe result: the vault folder is writable",
+    "other": "folder writable"
+  },
+  {
+    "id": "obsidian.setup.create",
+    "description": "Probe result: the vault folder does not exist but its parent does",
+    "other": "folder will be created on first write"
+  },
+  {
+    "id": "obsidian.setup.empty",
+    "description": "Probe result: no vault path was entered",
+    "other": "no path entered"
+  },
+  {
+    "id": "obsidian.setup.bad",
+    "description": "Probe result: the vault folder cannot be used",
+    "other": "unusable folder: {{.Err}}"
+  }
+]
