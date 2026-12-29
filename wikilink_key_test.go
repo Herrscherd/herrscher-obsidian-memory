@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestKeysAWikilinkCannotCarryAreRefused(t *testing.T) {
@@ -22,10 +22,10 @@ func TestKeysAWikilinkCannotCarryAreRefused(t *testing.T) {
 
 func TestRecordRefusesAnUnusableLinkTarget(t *testing.T) {
 	m := newTestMem(t)
-	err := m.Record(t.Context(), contracts.Node{
+	err := m.Record(t.Context(), memory.Node{
 		Key:   "k",
 		Body:  "hello",
-		Links: []contracts.Link{{To: "a|b"}},
+		Links: []memory.Link{{To: "a|b"}},
 	})
 	if err == nil {
 		t.Fatal("Record accepted a link target that cannot round-trip")
@@ -37,10 +37,10 @@ func TestRecordRefusesAnUnusableLinkTarget(t *testing.T) {
 
 func TestRecordRefusesAnUnusableRelation(t *testing.T) {
 	m := newTestMem(t)
-	err := m.Record(t.Context(), contracts.Node{
+	err := m.Record(t.Context(), memory.Node{
 		Key:   "k",
 		Body:  "hello",
-		Links: []contracts.Link{{To: "other", Rel: "sees]] and"}},
+		Links: []memory.Link{{To: "other", Rel: "sees]] and"}},
 	})
 	if err == nil {
 		t.Fatal("Record accepted a relation that cannot round-trip")
@@ -48,12 +48,12 @@ func TestRecordRefusesAnUnusableRelation(t *testing.T) {
 }
 
 func TestAcceptedLinksRoundTrip(t *testing.T) {
-	for _, l := range []contracts.Link{
+	for _, l := range []memory.Link{
 		{To: "plain"},
 		{To: "project/herrscher", Rel: "concerne"},
 		{To: "a-b_c.d"},
 	} {
-		n := contracts.Node{Key: "k", Body: "hello", Links: []contracts.Link{l}}
+		n := memory.Node{Key: "k", Body: "hello", Links: []memory.Link{l}}
 		got := unmarshalNode("k", []byte(marshalNode(n)))
 		if len(got.Links) != 1 || got.Links[0] != l {
 			t.Errorf("link %+v round-tripped to %+v", l, got.Links)

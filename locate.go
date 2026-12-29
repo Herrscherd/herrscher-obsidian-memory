@@ -8,43 +8,43 @@ import (
 	"path/filepath"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 const fileScheme = "file"
 
-var _ contracts.Locator = (*Memory)(nil)
+var _ memory.Locator = (*Memory)(nil)
 
 // Locate renvoie les URIs ouvrables de la note du Key. La mémoire résout
 // elle-même son chemin (aucun caller ne devine le stockage). Erreur si le Key
 // est invalide ou si la note n'existe pas.
-func (m *Memory) Locate(ctx context.Context, key string) (contracts.Location, error) {
+func (m *Memory) Locate(ctx context.Context, key string) (memory.Location, error) {
 	if err := ctx.Err(); err != nil {
-		return contracts.Location{}, err
+		return memory.Location{}, err
 	}
 	if err := validKey(key); err != nil {
-		return contracts.Location{}, err
+		return memory.Location{}, err
 	}
 	release, err := m.begin(ctx)
 	if err != nil {
-		return contracts.Location{}, err
+		return memory.Location{}, err
 	}
 	loc, err := m.locateUnlocked(key)
 	return loc, errors.Join(err, release())
 }
 
-func (m *Memory) locateUnlocked(key string) (contracts.Location, error) {
+func (m *Memory) locateUnlocked(key string) (memory.Location, error) {
 	rel := keyToRel(key)
 	file, err := m.root.Open(rel)
 	if err != nil {
-		return contracts.Location{}, fmt.Errorf("obsidian: locate %q: %w", key, err)
+		return memory.Location{}, fmt.Errorf("obsidian: locate %q: %w", key, err)
 	}
 	if err = file.Close(); err != nil {
-		return contracts.Location{}, fmt.Errorf("obsidian: locate %q: %w", key, err)
+		return memory.Location{}, fmt.Errorf("obsidian: locate %q: %w", key, err)
 	}
 	abs := filepath.Join(m.root.Name(), rel)
 	vault := filepath.Base(m.root.Name())
-	return contracts.Location{
+	return memory.Location{
 		Link: obsidianURI(vault, key),
 		File: fileURI(abs),
 	}, nil

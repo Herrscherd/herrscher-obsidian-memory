@@ -1,4 +1,4 @@
-// Package obsidian implements the contracts.Memory port over an Obsidian-style
+// Package obsidian implements the memory.Memory port over an Obsidian-style
 // markdown vault: one node per .md file, frontmatter for Meta, [[wikilinks]] for
 // Links. The vault is a git-versioned folder; Obsidian is the human UI over it.
 // Cross-process locking is advisory: it uses flock(2) on unix and is a no-op on
@@ -26,6 +26,7 @@ import (
 	"unicode/utf8"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 const lockName = ".herrscher.lock"
@@ -40,7 +41,7 @@ const (
 	hoursPerDay                     = 24
 )
 
-// Memory implements contracts.Memory over a markdown vault. All file I/O
+// Memory implements memory.Memory over a markdown vault. All file I/O
 // goes through an *os.Root so a malicious key or an in-vault symlink can never
 // escape the root. The gate serializes operations within this process, waiting
 // honours the caller's context, and lockFile serializes them across processes (the
@@ -61,7 +62,7 @@ type Memory struct {
 type cachedNode struct {
 	mod  time.Time
 	size int64
-	node contracts.Node
+	node memory.Node
 }
 
 // New opens (creating if absent) a vault directory and returns a Memory over it.
@@ -132,7 +133,7 @@ func (m *Memory) flock(ctx context.Context) (func() error, error) {
 	}
 }
 
-func cloneNode(node contracts.Node) contracts.Node {
+func cloneNode(node memory.Node) memory.Node {
 	node.Meta = maps.Clone(node.Meta)
 	node.Links = slices.Clone(node.Links)
 	return node
@@ -145,19 +146,19 @@ func (m *Memory) SetNodeBudget(runes int) {
 	m.budget.Store(int64(runes))
 }
 
-func (m *Memory) loadUnlocked(key string) (contracts.Node, error) {
+func (m *Memory) loadUnlocked(key string) (memory.Node, error) {
 	if err := validKey(key); err != nil {
-		return contracts.Node{}, err
+		return memory.Node{}, err
 	}
 	data, err := m.root.ReadFile(keyToRel(key))
 	if err != nil {
-		return contracts.Node{}, fmt.Errorf("obsidian: load %q: %w", key, err)
+		return memory.Node{}, fmt.Errorf("obsidian: load %q: %w", key, err)
 	}
 	return unmarshalNode(key, data), nil
 }
 
-func (m *Memory) recordUnlocked(node contracts.Node) error {
-	if limit := m.budget.Load(); limit > 0 && node.Kind != contracts.KindTranscript {
+func (m *Memory) recordUnlocked(node memory.Node) error {
+	if limit := m.budget.Load(); limit > 0 && node.Kind != memory.KindTranscript {
 		if r := utf8.RuneCountInString(node.Body); int64(r) > limit {
 			return &contracts.BudgetError{Key: node.Key, Runes: r, Limit: int(limit)}
 		}
@@ -165,11 +166,11 @@ func (m *Memory) recordUnlocked(node contracts.Node) error {
 	return m.writeNode(node, true)
 }
 
-func (m *Memory) recordUnlockedNoReload(node contracts.Node) error {
+func (m *Memory) recordUnlockedNoReload(node memory.Node) error {
 	return m.writeNode(node, false)
 }
 
-func (m *Memory) writeNode(node contracts.Node, reloadPrior bool) error {
+func (m *Memory) writeNode(node memory.Node, reloadPrior bool) error {
 	if err := validateNode(node); err != nil {
 		return err
 	}
@@ -181,7 +182,7 @@ func (m *Memory) writeNode(node contracts.Node, reloadPrior bool) error {
 	return m.commitNode(rel, node)
 }
 
-func validateNode(node contracts.Node) error {
+func validateNode(node memory.Node) error {
 	if err := validKey(node.Key); err != nil {
 		return err
 	}
@@ -199,7 +200,7 @@ func validateNode(node contracts.Node) error {
 	return nil
 }
 
-func (m *Memory) stampedNode(node contracts.Node, reloadPrior bool) contracts.Node {
+func (m *Memory) stampedNode(node memory.Node, reloadPrior bool) memory.Node {
 	node.Meta = maps.Clone(node.Meta)
 	if node.Meta == nil {
 		node.Meta = make(map[string]string)
@@ -207,8 +208,8 @@ func (m *Memory) stampedNode(node contracts.Node, reloadPrior bool) contracts.No
 	if node.Meta["capturedAt"] == "" {
 		node.Meta["capturedAt"] = m.capturedAtFor(node.Key, reloadPrior)
 	}
-	if node.Meta[contracts.MetaLastSeen] == "" {
-		node.Meta[contracts.MetaLastSeen] = m.nowStamp()
+	if node.Meta[memory.MetaLastSeen] == "" {
+		node.Meta[memory.MetaLastSeen] = m.nowStamp()
 	}
 	return node
 }
@@ -240,7 +241,7 @@ func (m *Memory) ensureParentDir(rel, key string) error {
 	return nil
 }
 
-func (m *Memory) commitNode(rel string, node contracts.Node) error {
+func (m *Memory) commitNode(rel string, node memory.Node) error {
 	tmp := rel + ".tmp"
 	if err := m.writeSynced(tmp, []byte(marshalNode(node))); err != nil {
 		return fmt.Errorf("obsidian: write %q: %w", node.Key, err)
@@ -273,7 +274,7 @@ func (m *Memory) forget(rel string) {
 
 // Record upserts a node: keyToRel is deterministic, so writing the same Key
 // overwrites the same file (update in place, no duplicate).
-func (m *Memory) Record(ctx context.Context, node contracts.Node) error {
+func (m *Memory) Record(ctx context.Context, node memory.Node) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -289,10 +290,10 @@ func (m *Memory) Record(ctx context.Context, node contracts.Node) error {
 // It holds the in-process mutex and the cross-process lock for the whole walk so
 // a concurrent writer can't make it see a node mid-update or miss a just-written
 // one (every read goes through loadUnlocked under that lock).
-func (m *Memory) Recall(ctx context.Context, key string, depth int) (contracts.Subgraph, error) {
+func (m *Memory) Recall(ctx context.Context, key string, depth int) (memory.Subgraph, error) {
 	release, err := m.begin(ctx)
 	if err != nil {
-		return contracts.Subgraph{}, err
+		return memory.Subgraph{}, err
 	}
 	sg, err := m.recallUnlocked(ctx, key, depth)
 	return sg, errors.Join(err, release())
@@ -300,12 +301,12 @@ func (m *Memory) Recall(ctx context.Context, key string, depth int) (contracts.S
 
 type recallWalk struct {
 	key   string
-	sg    contracts.Subgraph
+	sg    memory.Subgraph
 	seen  map[string]bool
-	edges map[contracts.Link]bool
+	edges map[memory.Link]bool
 }
 
-func (w *recallWalk) addEdge(link contracts.Link) {
+func (w *recallWalk) addEdge(link memory.Link) {
 	if w.edges[link] {
 		return
 	}
@@ -313,32 +314,32 @@ func (w *recallWalk) addEdge(link contracts.Link) {
 	w.sg.Edges = append(w.sg.Edges, link)
 }
 
-func (m *Memory) recallUnlocked(ctx context.Context, key string, depth int) (contracts.Subgraph, error) {
+func (m *Memory) recallUnlocked(ctx context.Context, key string, depth int) (memory.Subgraph, error) {
 	root, err := m.loadUnlocked(key)
 	if err != nil {
-		return contracts.Subgraph{}, err
+		return memory.Subgraph{}, err
 	}
 	walk := &recallWalk{
 		key:   key,
-		sg:    contracts.Subgraph{Root: root},
+		sg:    memory.Subgraph{Root: root},
 		seen:  map[string]bool{key: true},
-		edges: make(map[contracts.Link]bool),
+		edges: make(map[memory.Link]bool),
 	}
-	frontier := []contracts.Node{root}
+	frontier := []memory.Node{root}
 	for d := 0; d < depth && len(frontier) > 0; d++ {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return contracts.Subgraph{}, ctxErr
+			return memory.Subgraph{}, ctxErr
 		}
 		frontier, err = m.expandFrontier(walk, frontier)
 		if err != nil {
-			return contracts.Subgraph{}, err
+			return memory.Subgraph{}, err
 		}
 	}
 	return walk.sg, nil
 }
 
-func (m *Memory) expandFrontier(walk *recallWalk, frontier []contracts.Node) ([]contracts.Node, error) {
-	var next []contracts.Node
+func (m *Memory) expandFrontier(walk *recallWalk, frontier []memory.Node) ([]memory.Node, error) {
+	var next []memory.Node
 	for _, node := range frontier {
 		for _, link := range node.Links {
 			child, admitted, err := m.visitLink(walk, link)
@@ -354,21 +355,21 @@ func (m *Memory) expandFrontier(walk *recallWalk, frontier []contracts.Node) ([]
 	return next, nil
 }
 
-func (m *Memory) visitLink(walk *recallWalk, link contracts.Link) (contracts.Node, bool, error) {
+func (m *Memory) visitLink(walk *recallWalk, link memory.Link) (memory.Node, bool, error) {
 	walk.addEdge(link)
 	if walk.seen[link.To] {
-		return contracts.Node{}, false, nil
+		return memory.Node{}, false, nil
 	}
 	walk.seen[link.To] = true
 	child, err := m.loadUnlocked(link.To)
 	if errors.Is(err, fs.ErrNotExist) {
-		return contracts.Node{}, false, nil
+		return memory.Node{}, false, nil
 	}
 	if err != nil {
-		return contracts.Node{}, false, fmt.Errorf("obsidian: recall %q: neighbor %q: %w", walk.key, link.To, err)
+		return memory.Node{}, false, fmt.Errorf("obsidian: recall %q: neighbor %q: %w", walk.key, link.To, err)
 	}
-	if child.Meta[contracts.MetaState] == contracts.StateArchived || child.Kind == contracts.KindTranscript {
-		return contracts.Node{}, false, nil
+	if child.Meta[memory.MetaState] == memory.StateArchived || child.Kind == memory.KindTranscript {
+		return memory.Node{}, false, nil
 	}
 	return child, true, nil
 }
@@ -399,12 +400,12 @@ func (m *Memory) linksUnlocked(from, target, rel string) error {
 			return nil
 		}
 	}
-	node.Links = append(node.Links, contracts.Link{To: target, Rel: rel})
+	node.Links = append(node.Links, memory.Link{To: target, Rel: rel})
 	return m.recordUnlockedNoReload(node)
 }
 
 // Unlink removes the edge from→to (the inverse of Links): it drops every
-// contracts.Link with To == to from the source node AND excises the matching
+// memory.Link with To == to from the source node AND excises the matching
 // [[to|rel]] wikilink text from its body, since the obsidian body is the source
 // of truth for edges (marshalNode only appends, never removes, so dropping the
 // Link alone would round-trip straight back). Idempotent: an absent edge is a
@@ -452,7 +453,7 @@ func (m *Memory) Close() error {
 }
 
 // Search returns the nodes matching q; archived and raw nodes appear only when q asks for them.
-func (m *Memory) Search(ctx context.Context, query contracts.Query) ([]contracts.Node, error) {
+func (m *Memory) Search(ctx context.Context, query memory.Query) ([]memory.Node, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -464,9 +465,9 @@ func (m *Memory) Search(ctx context.Context, query contracts.Query) ([]contracts
 	return out, errors.Join(err, release())
 }
 
-func (m *Memory) searchUnlocked(ctx context.Context, query contracts.Query) ([]contracts.Node, error) {
+func (m *Memory) searchUnlocked(ctx context.Context, query memory.Query) ([]memory.Node, error) {
 	fsys := m.root.FS()
-	var out []contracts.Node
+	var out []memory.Node
 	seen := make(map[string]struct{}, len(m.parseCache))
 	err := fs.WalkDir(fsys, ".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -498,10 +499,10 @@ func (m *Memory) searchUnlocked(ctx context.Context, query contracts.Query) ([]c
 	return limitNodes(out, query.Limit), nil
 }
 
-func (m *Memory) nodeAtPath(fsys fs.FS, path string, entry fs.DirEntry) (contracts.Node, error) {
+func (m *Memory) nodeAtPath(fsys fs.FS, path string, entry fs.DirEntry) (memory.Node, error) {
 	info, err := entry.Info()
 	if err != nil {
-		return contracts.Node{}, err
+		return memory.Node{}, err
 	}
 	return m.cachedNode(fsys, path, info)
 }
@@ -514,30 +515,30 @@ func (m *Memory) pruneParseCache(live map[string]struct{}) {
 	}
 }
 
-func limitNodes(out []contracts.Node, limit int) []contracts.Node {
+func limitNodes(out []memory.Node, limit int) []memory.Node {
 	if limit > 0 && len(out) > limit {
 		return out[:limit]
 	}
 	return out
 }
 
-func (m *Memory) cachedNode(fsys fs.FS, path string, info fs.FileInfo) (contracts.Node, error) {
+func (m *Memory) cachedNode(fsys fs.FS, path string, info fs.FileInfo) (memory.Node, error) {
 	if c, ok := m.parseCache[path]; ok && c.size == info.Size() && c.mod.Equal(info.ModTime()) {
 		return c.node, nil
 	}
 	data, err := fs.ReadFile(fsys, path)
 	if err != nil {
-		return contracts.Node{}, err
+		return memory.Node{}, err
 	}
 	node := unmarshalNode(strings.TrimSuffix(path, ".md"), data)
 	m.parseCache[path] = cachedNode{mod: info.ModTime(), size: info.Size(), node: node}
 	return node, nil
 }
 
-func rankByRelevance(out []contracts.Node, text string, now time.Time) {
+func rankByRelevance(out []memory.Node, text string, now time.Time) {
 	scores := make(map[string]float64, len(out))
 	for _, node := range out {
-		if s, textHit := contracts.Score(text, now, node); textHit {
+		if s, textHit := memory.Score(text, now, node); textHit {
 			scores[node.Key] = s
 			continue
 		}
@@ -546,22 +547,22 @@ func rankByRelevance(out []contracts.Node, text string, now time.Time) {
 	sort.SliceStable(out, func(i, j int) bool { return scores[out[i].Key] > scores[out[j].Key] })
 }
 
-func matchesQuery(node contracts.Node, query contracts.Query) bool {
+func matchesQuery(node memory.Node, query memory.Query) bool {
 	return visibleInQuery(node, query) && matchesKinds(node, query.Kinds) && matchesText(node, query.Text) && matchesTags(node, query.Tags)
 }
 
-func visibleInQuery(node contracts.Node, query contracts.Query) bool {
-	if node.Meta[contracts.MetaState] == contracts.StateArchived && !query.IncludeArchived {
+func visibleInQuery(node memory.Node, query memory.Query) bool {
+	if node.Meta[memory.MetaState] == memory.StateArchived && !query.IncludeArchived {
 		return false
 	}
-	return node.Kind != contracts.KindTranscript || query.IncludeRaw
+	return node.Kind != memory.KindTranscript || query.IncludeRaw
 }
 
-func matchesKinds(node contracts.Node, kinds []contracts.NodeKind) bool {
+func matchesKinds(node memory.Node, kinds []memory.NodeKind) bool {
 	return len(kinds) == 0 || slices.Contains(kinds, node.Kind)
 }
 
-func matchesText(node contracts.Node, text string) bool {
+func matchesText(node memory.Node, text string) bool {
 	if text == "" {
 		return true
 	}
@@ -569,7 +570,7 @@ func matchesText(node contracts.Node, text string) bool {
 	return strings.Contains(hay, strings.ToLower(text))
 }
 
-func matchesTags(node contracts.Node, tags []string) bool {
+func matchesTags(node memory.Node, tags []string) bool {
 	for _, want := range tags {
 		if !hasTag(node, want) {
 			return false
@@ -578,7 +579,7 @@ func matchesTags(node contracts.Node, tags []string) bool {
 	return true
 }
 
-func hasTag(node contracts.Node, want string) bool {
+func hasTag(node memory.Node, want string) bool {
 	wanted := strings.ToLower(want)
 	domain := strings.TrimSpace(strings.ToLower(node.Meta["domain"]))
 	if domain != "" && wanted == domain {
@@ -592,7 +593,7 @@ func hasTag(node contracts.Node, want string) bool {
 	return false
 }
 
-func recencyRank(node contracts.Node, now time.Time) float64 {
+func recencyRank(node memory.Node, now time.Time) float64 {
 	captured, err := time.Parse(time.RFC3339, node.Meta["capturedAt"])
 	if err != nil {
 		return 0

@@ -7,18 +7,19 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
-func findPlugin(t *testing.T) contracts.Plugin {
+func findPlugin(t *testing.T) plugin.Plugin {
 	t.Helper()
-	plugins := contracts.Default.Memories()
+	plugins := plugin.Default.Memories()
 	for index := range plugins {
 		if plugins[index].Manifest.Kind == "obsidian" {
 			return plugins[index]
 		}
 	}
 	t.Fatal("obsidian memory plugin not registered")
-	return contracts.Plugin{}
+	return plugin.Plugin{}
 }
 
 func TestManifestVaultIsOptional(t *testing.T) {
@@ -28,7 +29,7 @@ func TestManifestVaultIsOptional(t *testing.T) {
 			t.Fatal("vault setting must be optional (Required=false)")
 		}
 	}
-	if _, err := contracts.Resolve(p.Manifest.Config, func(string) string { return "" }); err != nil {
+	if _, err := plugin.Resolve(p.Manifest.Config, func(string) string { return "" }); err != nil {
 		t.Fatalf("Resolve with empty env: %v", err)
 	}
 }
@@ -48,7 +49,7 @@ func TestFactoryUsesExplicitVaultAndInitsObsidian(t *testing.T) {
 
 func TestSelfRegisteredAsMemory(t *testing.T) {
 	found := false
-	for _, p := range contracts.Default.Memories() {
+	for _, p := range plugin.Default.Memories() {
 		if p.Manifest.Kind == "obsidian" {
 			found = true
 			if p.Memory == nil {
@@ -63,8 +64,8 @@ func TestSelfRegisteredAsMemory(t *testing.T) {
 
 func TestFactoryBuildsMemory(t *testing.T) {
 	cfg := contracts.PluginConfig{Settings: map[string]string{"vault": t.TempDir()}}
-	var factory contracts.MemoryFactory
-	for _, p := range contracts.Default.Memories() {
+	var factory plugin.MemoryFactory
+	for _, p := range plugin.Default.Memories() {
 		if p.Manifest.Kind == "obsidian" {
 			factory = p.Memory
 		}

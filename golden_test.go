@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 const goldenVault = "examples/vault"
@@ -43,7 +43,7 @@ func TestGoldenVaultRecallTraverses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Recall: %v", err)
 	}
-	if sg.Root.Kind != contracts.KindProject {
+	if sg.Root.Kind != memory.KindProject {
 		t.Fatalf("root should be a project, got %s", sg.Root.Kind)
 	}
 	reached := make(map[string]bool)
@@ -58,7 +58,7 @@ func TestGoldenVaultRecallTraverses(t *testing.T) {
 func TestGoldenVaultSearchFindsDecision(t *testing.T) {
 	m := mustNew(t, copyGoldenVault(t))
 	closeOnCleanup(t, m)
-	res, err := m.Search(context.Background(), contracts.Query{Kinds: []contracts.NodeKind{contracts.KindDecision}})
+	res, err := m.Search(context.Background(), memory.Query{Kinds: []memory.NodeKind{memory.KindDecision}})
 	must(t, err)
 	if len(res) == 0 {
 		t.Fatalf("expected at least one decision node in the golden vault")

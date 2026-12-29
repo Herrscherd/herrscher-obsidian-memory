@@ -4,16 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestMarshalUnmarshalRoundTrip(t *testing.T) {
-	n := contracts.Node{
+	n := memory.Node{
 		Key:   "herrscher/index",
-		Kind:  contracts.KindProject,
+		Kind:  memory.KindProject,
 		Title: "Herrscher",
 		Body:  "The modular AI harness.\n\nSee [[herrscher/repos/contracts|depends-on]].\n",
-		Links: []contracts.Link{
+		Links: []memory.Link{
 			{To: "herrscher/repos/contracts", Rel: "depends-on"},
 			{To: "herrscher/repos/gateway", Rel: relContains},
 		},
@@ -29,7 +29,7 @@ func TestMarshalUnmarshalRoundTrip(t *testing.T) {
 	}
 
 	got := unmarshalNode("herrscher/index", []byte(data))
-	if got.Kind != contracts.KindProject || got.Title != "Herrscher" {
+	if got.Kind != memory.KindProject || got.Title != "Herrscher" {
 		t.Fatalf("kind/title lost: %+v", got)
 	}
 	if got.Meta["status"] != "active" || got.Meta["tags"] != "platform, go" {
@@ -44,14 +44,14 @@ func TestMarshalUnmarshalRoundTrip(t *testing.T) {
 }
 
 func TestFrontmatterValuesCannotBreakOut(t *testing.T) {
-	n := contracts.Node{
+	n := memory.Node{
 		Key:   "x",
-		Kind:  contracts.KindUser,
+		Kind:  memory.KindUser,
 		Title: "evil\n---\ntype: project\nsecret: pwned",
 		Meta:  map[string]string{"note": "line1\nline2", "type": "hijack"},
 	}
 	got := unmarshalNode("x", []byte(marshalNode(n)))
-	if got.Kind != contracts.KindUser {
+	if got.Kind != memory.KindUser {
 		t.Fatalf("Kind hijacked via injection/Meta: %s", got.Kind)
 	}
 	if _, ok := got.Meta["secret"]; ok {
@@ -64,9 +64,9 @@ func TestFrontmatterValuesCannotBreakOut(t *testing.T) {
 
 func TestReRecordDoesNotDuplicateLiensHeader(t *testing.T) {
 	body := "hi\n\n" + liensHeader + "\n- [[a|r]]\n"
-	n := contracts.Node{
-		Key: "x", Kind: contracts.KindRepo, Body: body,
-		Links: []contracts.Link{{To: "a", Rel: "r"}, {To: "b", Rel: "q"}},
+	n := memory.Node{
+		Key: "x", Kind: memory.KindRepo, Body: body,
+		Links: []memory.Link{{To: "a", Rel: "r"}, {To: "b", Rel: "q"}},
 	}
 	out := marshalNode(n)
 	if strings.Count(out, liensHeader) != 1 {
@@ -96,10 +96,10 @@ func TestUnmarshalThematicBreakNotFrontmatter(t *testing.T) {
 }
 
 func TestLiensHeaderSubstringDoesNotSuppressSection(t *testing.T) {
-	n := contracts.Node{
-		Key: "x", Kind: contracts.KindRepo,
+	n := memory.Node{
+		Key: "x", Kind: memory.KindRepo,
 		Body:  "We discuss the ## Liens convention here inline.\n",
-		Links: []contracts.Link{{To: "a", Rel: "r"}},
+		Links: []memory.Link{{To: "a", Rel: "r"}},
 	}
 	out := marshalNode(n)
 	if !liensHeaderRe.MatchString(out[strings.Index(out, "\n---\n")+5:]) {
@@ -111,12 +111,12 @@ func TestLiensHeaderSubstringDoesNotSuppressSection(t *testing.T) {
 }
 
 func TestFrontmatterKeyCannotBreakOut(t *testing.T) {
-	n := contracts.Node{
-		Key: "x", Kind: contracts.KindUser,
+	n := memory.Node{
+		Key: "x", Kind: memory.KindUser,
 		Meta: map[string]string{"evil\n---\nsecret": "v"},
 	}
 	got := unmarshalNode("x", []byte(marshalNode(n)))
-	if got.Kind != contracts.KindUser {
+	if got.Kind != memory.KindUser {
 		t.Fatalf("kind hijacked via key injection: %s", got.Kind)
 	}
 	if _, ok := got.Meta["secret"]; ok {

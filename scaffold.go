@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func slug(name string) string {
@@ -63,8 +63,8 @@ func (m *Memory) ensureOrg(ctx context.Context, spec InitSpec, base string) erro
 		return nil
 	}
 	orgKey := slug(spec.Org) + "/index"
-	if err := m.ensure(ctx, contracts.Node{
-		Key: orgKey, Kind: contracts.KindOrganization,
+	if err := m.ensure(ctx, memory.Node{
+		Key: orgKey, Kind: memory.KindOrganization,
 		Title: spec.Org,
 	}); err != nil {
 		return err
@@ -72,9 +72,9 @@ func (m *Memory) ensureOrg(ctx context.Context, spec InitSpec, base string) erro
 	return m.Links(ctx, orgKey, base+"/index", relContains)
 }
 
-func projectNode(spec InitSpec, base, domainKey string) contracts.Node {
-	node := contracts.Node{
-		Key: base + "/index", Kind: contracts.KindProject,
+func projectNode(spec InitSpec, base, domainKey string) memory.Node {
+	node := memory.Node{
+		Key: base + "/index", Kind: memory.KindProject,
 		Title: spec.Project, Links: projectLinks(spec, base, domainKey),
 	}
 	if spec.Domain != "" {
@@ -83,22 +83,22 @@ func projectNode(spec InitSpec, base, domainKey string) contracts.Node {
 	return node
 }
 
-func projectLinks(spec InitSpec, base, domainKey string) []contracts.Link {
-	links := make([]contracts.Link, 0, 4+len(spec.Repos)+len(spec.Servers))
+func projectLinks(spec InitSpec, base, domainKey string) []memory.Link {
+	links := make([]memory.Link, 0, 4+len(spec.Repos)+len(spec.Servers))
 	if spec.Org != "" {
-		links = append(links, contracts.Link{To: slug(spec.Org) + "/index", Rel: relBelongsTo})
+		links = append(links, memory.Link{To: slug(spec.Org) + "/index", Rel: relBelongsTo})
 	}
 	links = append(links,
-		contracts.Link{To: base + "/architecture", Rel: relContains},
-		contracts.Link{To: base + "/production", Rel: relContains})
+		memory.Link{To: base + "/architecture", Rel: relContains},
+		memory.Link{To: base + "/production", Rel: relContains})
 	for _, repo := range spec.Repos {
-		links = append(links, contracts.Link{To: base + "/repos/" + slug(repo), Rel: relContains})
+		links = append(links, memory.Link{To: base + "/repos/" + slug(repo), Rel: relContains})
 	}
 	for _, server := range spec.Servers {
-		links = append(links, contracts.Link{To: base + "/servers/" + slug(server), Rel: relContains})
+		links = append(links, memory.Link{To: base + "/servers/" + slug(server), Rel: relContains})
 	}
 	if domainKey != "" {
-		links = append(links, contracts.Link{To: domainKey, Rel: "in-domain"})
+		links = append(links, memory.Link{To: domainKey, Rel: "in-domain"})
 	}
 	return links
 }
@@ -107,8 +107,8 @@ func (m *Memory) ensureDomain(ctx context.Context, spec InitSpec, domainKey, pro
 	if spec.Domain == "" {
 		return nil
 	}
-	if err := m.ensure(ctx, contracts.Node{
-		Key: domainKey, Kind: contracts.KindDomain,
+	if err := m.ensure(ctx, memory.Node{
+		Key: domainKey, Kind: memory.KindDomain,
 		Title: spec.Domain,
 	}); err != nil {
 		return err
@@ -116,37 +116,37 @@ func (m *Memory) ensureDomain(ctx context.Context, spec InitSpec, domainKey, pro
 	return m.Links(ctx, domainKey, projKey, relContains)
 }
 
-func childNodes(spec InitSpec, base, projKey string) []contracts.Node {
-	nodes := []contracts.Node{
+func childNodes(spec InitSpec, base, projKey string) []memory.Node {
+	nodes := []memory.Node{
 		{
-			Key: base + "/architecture", Kind: contracts.KindArchitecture,
+			Key: base + "/architecture", Kind: memory.KindArchitecture,
 			Title: spec.Project + ": architecture", Links: belongsTo(projKey),
 		},
 		{
-			Key: base + "/production", Kind: contracts.KindProduction,
+			Key: base + "/production", Kind: memory.KindProduction,
 			Title: spec.Project + ": production", Links: belongsTo(projKey),
 		},
 	}
 	for _, repo := range spec.Repos {
-		nodes = append(nodes, contracts.Node{
-			Key: base + "/repos/" + slug(repo), Kind: contracts.KindRepo,
+		nodes = append(nodes, memory.Node{
+			Key: base + "/repos/" + slug(repo), Kind: memory.KindRepo,
 			Title: repo, Links: belongsTo(projKey),
 		})
 	}
 	for _, server := range spec.Servers {
-		nodes = append(nodes, contracts.Node{
-			Key: base + "/servers/" + slug(server), Kind: contracts.KindServer,
+		nodes = append(nodes, memory.Node{
+			Key: base + "/servers/" + slug(server), Kind: memory.KindServer,
 			Title: server, Links: belongsTo(projKey),
 		})
 	}
 	return nodes
 }
 
-func belongsTo(projKey string) []contracts.Link {
-	return []contracts.Link{{To: projKey, Rel: relBelongsTo}}
+func belongsTo(projKey string) []memory.Link {
+	return []memory.Link{{To: projKey, Rel: relBelongsTo}}
 }
 
-func (m *Memory) ensureAll(ctx context.Context, nodes []contracts.Node) error {
+func (m *Memory) ensureAll(ctx context.Context, nodes []memory.Node) error {
 	for _, node := range nodes {
 		if err := m.ensure(ctx, node); err != nil {
 			return err
@@ -155,7 +155,7 @@ func (m *Memory) ensureAll(ctx context.Context, nodes []contracts.Node) error {
 	return nil
 }
 
-func (m *Memory) ensure(ctx context.Context, node contracts.Node) error {
+func (m *Memory) ensure(ctx context.Context, node memory.Node) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -167,7 +167,7 @@ func (m *Memory) ensure(ctx context.Context, node contracts.Node) error {
 	return errors.Join(err, release())
 }
 
-func (m *Memory) ensureUnlocked(node contracts.Node) error {
+func (m *Memory) ensureUnlocked(node memory.Node) error {
 	if _, err := m.root.Stat(keyToRel(node.Key)); err == nil {
 		return nil
 	}

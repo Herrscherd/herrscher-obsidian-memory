@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 const (
@@ -41,14 +41,14 @@ func (setupCatalog) Open(name string) (fs.File, error) {
 	return file, nil
 }
 
-func setupDeclaration() *contracts.SetupDeclaration {
-	return &contracts.SetupDeclaration{
+func setupDeclaration() *plugin.SetupDeclaration {
+	return &plugin.SetupDeclaration{
 		Module:      "github.com/Herrscherd/herrscher-obsidian-memory",
 		About:       setupKeyPrefix + "about",
 		Recommended: true,
-		Screen: &contracts.SetupScreen{
-			Modes: []contracts.SetupMode{{
-				Fields: []contracts.SetupField{{
+		Screen: &plugin.SetupScreen{
+			Modes: []plugin.SetupMode{{
+				Fields: []plugin.SetupField{{
 					Key:         vaultSetting,
 					Env:         vaultVariable,
 					Label:       setupKeyPrefix + "vault",
@@ -58,16 +58,16 @@ func setupDeclaration() *contracts.SetupDeclaration {
 					Summary:     true,
 				}},
 				Action: setupKeyPrefix + "probe",
-				Check:  contracts.SetupCheck{Reads: []string{vaultSetting}, Run: checkSetupVault},
+				Check:  plugin.SetupCheck{Reads: []string{vaultSetting}, Run: checkSetupVault},
 			}},
 		},
 	}
 }
 
-func checkSetupVault(_ context.Context, probe contracts.SetupProbe) contracts.SetupResult {
+func checkSetupVault(_ context.Context, probe plugin.SetupProbe) plugin.SetupResult {
 	vault := strings.TrimSpace(probe.Values[vaultSetting])
 	if vault == "" {
-		return contracts.SetupResult{Message: contracts.SetupMessage{Key: setupKeyPrefix + "empty"}}
+		return plugin.SetupResult{Message: plugin.SetupMessage{Key: setupKeyPrefix + "empty"}}
 	}
 	if !filepath.IsAbs(vault) {
 		return unusableVault(errVaultRelative)
@@ -75,7 +75,7 @@ func checkSetupVault(_ context.Context, probe contracts.SetupProbe) contracts.Se
 	info, err := os.Stat(vault)
 	if errors.Is(err, os.ErrNotExist) {
 		if parent, parentErr := os.Stat(filepath.Dir(vault)); parentErr == nil && parent.IsDir() {
-			return contracts.SetupResult{State: contracts.SetupPassed, Message: contracts.SetupMessage{Key: setupKeyPrefix + "create"}}
+			return plugin.SetupResult{State: plugin.SetupPassed, Message: plugin.SetupMessage{Key: setupKeyPrefix + "create"}}
 		}
 	}
 	if err != nil {
@@ -87,7 +87,7 @@ func checkSetupVault(_ context.Context, probe contracts.SetupProbe) contracts.Se
 	if err := writeSetupFile(vault); err != nil {
 		return unusableVault(err)
 	}
-	return contracts.SetupResult{State: contracts.SetupPassed, Message: contracts.SetupMessage{Key: setupKeyPrefix + "ok"}}
+	return plugin.SetupResult{State: plugin.SetupPassed, Message: plugin.SetupMessage{Key: setupKeyPrefix + "ok"}}
 }
 
 func writeSetupFile(vault string) error {
@@ -98,6 +98,6 @@ func writeSetupFile(vault string) error {
 	return errors.Join(probe.Close(), os.Remove(probe.Name()))
 }
 
-func unusableVault(err error) contracts.SetupResult {
-	return contracts.SetupResult{Message: contracts.SetupMessage{Key: setupKeyPrefix + "bad", Params: map[string]any{"Err": err.Error()}}}
+func unusableVault(err error) plugin.SetupResult {
+	return plugin.SetupResult{Message: plugin.SetupMessage{Key: setupKeyPrefix + "bad", Params: map[string]any{"Err": err.Error()}}}
 }

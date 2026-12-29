@@ -6,9 +6,9 @@ and `Links` are `[[wikilinks]]`.
 
 The vault is a plain folder you can put under git, and Obsidian is the human UI
 over it. It is not a database and it is not a curator: the proactive "nudge" loop
-lives in the orchestrator, behind `contracts.CurationHook`.
+lives in the orchestrator, behind `memory.CurationHook`.
 
-Category: memory. Plugin kind: `obsidian`, registered via `contracts.Register`
+Category: memory. Plugin kind: `obsidian`, registered via `plugin.Register`
 with `CategoryMemory`. Status: live.
 
 Ports: `Memory` (`Recall`, `Record`, `Search`, `Links`, `Unlink`, `Close`), plus

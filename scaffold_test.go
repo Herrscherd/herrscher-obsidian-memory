@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestInitCanonicalizesProjectCaseToOneScope(t *testing.T) {
@@ -59,7 +59,7 @@ func TestInitScaffoldsHierarchy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("project node missing: %v", err)
 	}
-	if proj.Kind != contracts.KindProject {
+	if proj.Kind != memory.KindProject {
 		t.Fatalf("project kind wrong: %s", proj.Kind)
 	}
 	if _, err := loadNote(t, m, "herrscher/herrscher/repos/contracts"); err != nil {
@@ -131,8 +131,8 @@ func TestInitWithDomainScaffoldsDomainNodeAndLinks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("domain node missing: %v", err)
 	}
-	if dom.Kind != contracts.KindDomain {
-		t.Fatalf("domain kind = %s, want %s", dom.Kind, contracts.KindDomain)
+	if dom.Kind != memory.KindDomain {
+		t.Fatalf("domain kind = %s, want %s", dom.Kind, memory.KindDomain)
 	}
 	foundContains := false
 	for _, l := range dom.Links {

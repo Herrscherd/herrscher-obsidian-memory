@@ -8,10 +8,11 @@ import (
 	"unicode/utf8"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
-func node(key, body string) contracts.Node {
-	return contracts.Node{Key: key, Kind: contracts.KindDecision, Title: "T", Body: body}
+func node(key, body string) memory.Node {
+	return memory.Node{Key: key, Kind: memory.KindDecision, Title: "T", Body: body}
 }
 
 func TestRecordRejectsOverBudget(t *testing.T) {
@@ -65,16 +66,16 @@ func TestRecordTranscriptBypassesBudget(t *testing.T) {
 	ctx := context.Background()
 	big := strings.Repeat("x", 500)
 
-	err = m.Record(ctx, contracts.Node{Key: "projects/p/fact", Kind: contracts.KindProject, Body: big})
+	err = m.Record(ctx, memory.Node{Key: "projects/p/fact", Kind: memory.KindProject, Body: big})
 	var budgetErr *contracts.BudgetError
 	if !errors.As(err, &budgetErr) {
 		t.Fatalf("distilled over-budget Record: got %v, want *BudgetError", err)
 	}
 
-	if err = m.Record(ctx, contracts.Node{Key: "raw/s/1", Kind: contracts.KindTranscript, Body: big}); err != nil {
+	if err = m.Record(ctx, memory.Node{Key: "raw/s/1", Kind: memory.KindTranscript, Body: big}); err != nil {
 		t.Fatalf("raw over-budget Record must succeed, got %v", err)
 	}
-	got, err := m.Search(ctx, contracts.Query{Text: "xxx", IncludeRaw: true})
+	got, err := m.Search(ctx, memory.Query{Text: "xxx", IncludeRaw: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
-var _ contracts.Deleter = (*Memory)(nil)
+var _ memory.Deleter = (*Memory)(nil)
 
 // Delete retire la note du Key. Idempotent : un Key absent renvoie nil. Prend le
 // même verrouillage in-process + cross-process que les écritures et invalide le

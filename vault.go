@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 var wikilinkRe = regexp.MustCompile(`\[\[([^\]|]+)(?:\|([^\]]+))?\]\]`)
@@ -27,11 +27,11 @@ func frontKey(text string) string {
 	return strings.TrimSpace(strings.ReplaceAll(frontValue(text), ":", ""))
 }
 
-func marshalNode(node contracts.Node) string {
+func marshalNode(node memory.Node) string {
 	return frontMatter(node) + withMissingLinks(node.Body, node.Links)
 }
 
-func frontMatter(node contracts.Node) string {
+func frontMatter(node memory.Node) string {
 	lines := []string{"---", "type: " + string(node.Kind)}
 	if node.Title != "" {
 		lines = append(lines, "title: "+frontValue(node.Title))
@@ -55,7 +55,7 @@ func writableMetaKeys(meta map[string]string) []string {
 	return keys
 }
 
-func withMissingLinks(body string, links []contracts.Link) string {
+func withMissingLinks(body string, links []memory.Link) string {
 	missing := missingLinkLines(body, links)
 	if len(missing) == 0 {
 		return body
@@ -70,7 +70,7 @@ func withMissingLinks(body string, links []contracts.Link) string {
 	return head + strings.Join(missing, "\n") + "\n"
 }
 
-func missingLinkLines(body string, links []contracts.Link) []string {
+func missingLinkLines(body string, links []memory.Link) []string {
 	present := make(map[string]bool)
 	for _, m := range wikilinkRe.FindAllStringSubmatch(body, -1) {
 		present[m[1]] = true
@@ -136,8 +136,8 @@ func removeWikilinksTo(pattern *regexp.Regexp, line, target string) string {
 	})
 }
 
-func unmarshalNode(key string, data []byte) contracts.Node {
-	node := contracts.Node{Key: key, Meta: make(map[string]string)}
+func unmarshalNode(key string, data []byte) memory.Node {
+	node := memory.Node{Key: key, Meta: make(map[string]string)}
 	text := string(data)
 
 	split, ok := splitFrontmatter(text)
@@ -151,7 +151,7 @@ func unmarshalNode(key string, data []byte) contracts.Node {
 			field, value = strings.TrimSpace(field), strings.TrimSpace(value)
 			switch field {
 			case "type":
-				node.Kind = contracts.NodeKind(value)
+				node.Kind = memory.NodeKind(value)
 			case "title":
 				node.Title = value
 			default:
@@ -161,9 +161,9 @@ func unmarshalNode(key string, data []byte) contracts.Node {
 	}
 	node.Body = body
 	matches := wikilinkRe.FindAllStringSubmatch(body, -1)
-	node.Links = make([]contracts.Link, 0, len(matches))
+	node.Links = make([]memory.Link, 0, len(matches))
 	for _, m := range matches {
-		node.Links = append(node.Links, contracts.Link{To: m[1], Rel: m[2]})
+		node.Links = append(node.Links, memory.Link{To: m[1], Rel: m[2]})
 	}
 	return node
 }
