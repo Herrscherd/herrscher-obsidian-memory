@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func must(tb testing.TB, err error) {
@@ -31,7 +31,7 @@ func mustNew(tb testing.TB, root string) *Memory {
 	return m
 }
 
-func loadNote(tb testing.TB, m *Memory, key string) (contracts.Node, error) {
+func loadNote(tb testing.TB, m *Memory, key string) (memory.Node, error) {
 	tb.Helper()
 	sg, err := m.Recall(context.Background(), key, 0)
 	return sg.Root, err

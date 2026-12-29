@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestLocateExistingNode(t *testing.T) {
@@ -18,7 +18,7 @@ func TestLocateExistingNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, m)
-	if err = m.Record(context.Background(), contracts.Node{Key: "acme/proj/fact", Kind: contracts.KindDecision, Title: "F"}); err != nil {
+	if err = m.Record(context.Background(), memory.Node{Key: "acme/proj/fact", Kind: memory.KindDecision, Title: "F"}); err != nil {
 		t.Fatal(err)
 	}
 	loc, err := m.Locate(context.Background(), "acme/proj/fact")
@@ -61,7 +61,7 @@ func TestLocateEncodesSpacesInPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, m)
-	if err = m.Record(context.Background(), contracts.Node{Key: "a/b", Kind: contracts.KindDecision}); err != nil {
+	if err = m.Record(context.Background(), memory.Node{Key: "a/b", Kind: memory.KindDecision}); err != nil {
 		t.Fatal(err)
 	}
 	loc, err := m.Locate(context.Background(), "a/b")
@@ -138,7 +138,7 @@ func TestObsidianURIEncodesSpaces(t *testing.T) {
 func TestLocateKeyWithSpaces(t *testing.T) {
 	m := mustNew(t, t.TempDir())
 	closeOnCleanup(t, m)
-	must(t, m.Record(context.Background(), contracts.Node{Key: "a b/c", Kind: contracts.KindDecision}))
+	must(t, m.Record(context.Background(), memory.Node{Key: "a b/c", Kind: memory.KindDecision}))
 	loc, err := m.Locate(context.Background(), "a b/c")
 	must(t, err)
 	if strings.Contains(loc.Link, "+") || !strings.Contains(loc.Link, "file=a%20b%2Fc") {

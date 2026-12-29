@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestEnsureVaultCreatesObsidianConfig(t *testing.T) {
@@ -24,7 +24,7 @@ func TestEnsureVaultCreatesObsidianConfig(t *testing.T) {
 		}
 	}
 
-	if err = m.Record(context.Background(), contracts.Node{Key: "n", Kind: contracts.KindDecision, Title: "t"}); err != nil {
+	if err = m.Record(context.Background(), memory.Node{Key: "n", Kind: memory.KindDecision, Title: "t"}); err != nil {
 		t.Fatalf("Record: %v", err)
 	}
 	sg, err := m.Recall(context.Background(), "n", 0)
@@ -67,16 +67,16 @@ func TestEnsureAgentAndProjectAreIdempotent(t *testing.T) {
 	closeOnCleanup(t, m)
 	ctx := context.Background()
 
-	var p contracts.Provisioner = m
+	var p memory.Provisioner = m
 
-	if err = p.EnsureProject(ctx, contracts.ProjectKey("game"), "game"); err != nil {
+	if err = p.EnsureProject(ctx, memory.ProjectKey("game"), "game"); err != nil {
 		t.Fatalf("EnsureProject: %v", err)
 	}
-	if err = p.EnsureAgent(ctx, contracts.AgentKey("scripter"), "scripter"); err != nil {
+	if err = p.EnsureAgent(ctx, memory.AgentKey("scripter"), "scripter"); err != nil {
 		t.Fatalf("EnsureAgent: %v", err)
 	}
 
-	proj, err := loadNote(t, m, contracts.ProjectKey("game"))
+	proj, err := loadNote(t, m, memory.ProjectKey("game"))
 	if err != nil {
 		t.Fatalf("load project: %v", err)
 	}
@@ -84,28 +84,28 @@ func TestEnsureAgentAndProjectAreIdempotent(t *testing.T) {
 	if err = m.Record(ctx, proj); err != nil {
 		t.Fatalf("Record: %v", err)
 	}
-	if err = p.EnsureProject(ctx, contracts.ProjectKey("game"), "game"); err != nil {
+	if err = p.EnsureProject(ctx, memory.ProjectKey("game"), "game"); err != nil {
 		t.Fatalf("EnsureProject (2nd): %v", err)
 	}
-	got, err := loadNote(t, m, contracts.ProjectKey("game"))
+	got, err := loadNote(t, m, memory.ProjectKey("game"))
 	if err != nil {
 		t.Fatalf("reload project: %v", err)
 	}
 	if got.Body != "hand-edited" {
 		t.Fatalf("EnsureProject clobbered an existing node: body=%q", got.Body)
 	}
-	if got.Kind != contracts.KindProject {
-		t.Fatalf("project kind: got %q, want %q", got.Kind, contracts.KindProject)
+	if got.Kind != memory.KindProject {
+		t.Fatalf("project kind: got %q, want %q", got.Kind, memory.KindProject)
 	}
 
-	s := contracts.MemoryScope{Project: contracts.ProjectKey("game"), Agent: contracts.AgentKey("scripter")}
-	if err := contracts.RecordShared(ctx, m, s, contracts.Node{Key: "facts/eco", Kind: contracts.KindDecision, Title: "eco"}); err != nil {
+	s := memory.Scope{Project: memory.ProjectKey("game"), Agent: memory.AgentKey("scripter")}
+	if err := memory.RecordShared(ctx, m, s, memory.Node{Key: "facts/eco", Kind: memory.KindDecision, Title: "eco"}); err != nil {
 		t.Fatalf("RecordShared: %v", err)
 	}
-	if err := contracts.RecordPrivate(ctx, m, s, contracts.Node{Key: "skills/ds", Kind: contracts.KindDecision, Title: "ds"}); err != nil {
+	if err := memory.RecordPrivate(ctx, m, s, memory.Node{Key: "skills/ds", Kind: memory.KindDecision, Title: "ds"}); err != nil {
 		t.Fatalf("RecordPrivate: %v", err)
 	}
-	if _, err := contracts.RecallScoped(ctx, m, s, 1); err != nil {
+	if _, err := memory.RecallScoped(ctx, m, s, 1); err != nil {
 		t.Fatalf("RecallScoped: %v", err)
 	}
 }

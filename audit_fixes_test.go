@@ -9,34 +9,34 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestSearchResultsDoNotAliasParseCache(t *testing.T) {
 	ctx := context.Background()
 	m := newTestMem(t)
-	if err := m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision, Title: "One", Body: "nats here"}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision, Title: "One", Body: "nats here"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"cold", "warm"} {
-		got, err := m.Search(ctx, contracts.Query{Text: "nats"})
+		got, err := m.Search(ctx, memory.Query{Text: "nats"})
 		if err != nil {
 			t.Fatalf("%s search: %v", name, err)
 		}
 		if len(got) != 1 {
 			t.Fatalf("%s: want 1 node, got %d", name, len(got))
 		}
-		got[0].Meta[contracts.MetaState] = contracts.StateArchived
-		got[0].Links = append(got[0].Links, contracts.Link{To: "a/two"})
+		got[0].Meta[memory.MetaState] = memory.StateArchived
+		got[0].Links = append(got[0].Links, memory.Link{To: "a/two"})
 	}
-	after, err := m.Search(ctx, contracts.Query{Text: "nats"})
+	after, err := m.Search(ctx, memory.Query{Text: "nats"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(after) != 1 {
 		t.Fatalf("cache poisoned: want 1 node, got %d", len(after))
 	}
-	if s := after[0].Meta[contracts.MetaState]; s != "" {
+	if s := after[0].Meta[memory.MetaState]; s != "" {
 		t.Fatalf("cached node mutated: state = %q", s)
 	}
 	if len(after[0].Links) != 0 {
@@ -54,7 +54,7 @@ func TestRecordDoesNotMutateCallerMeta(t *testing.T) {
 	}
 	shared := map[string]string{"domain": "acme"}
 	for _, key := range []string{"a/one", "a/two"} {
-		if err := m.Record(ctx, contracts.Node{Key: key, Kind: contracts.KindDecision, Meta: shared}); err != nil {
+		if err := m.Record(ctx, memory.Node{Key: key, Kind: memory.KindDecision, Meta: shared}); err != nil {
 			t.Fatalf("record %s: %v", key, err)
 		}
 	}
@@ -85,10 +85,10 @@ func TestRecallSurfacesNonNotExistNeighborError(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, m)
-	if err = m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision, Links: []contracts.Link{{To: "a/two", Rel: "sees"}}}); err != nil {
+	if err = m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision, Links: []memory.Link{{To: "a/two", Rel: "sees"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if err = m.Record(ctx, contracts.Node{Key: "a/two", Kind: contracts.KindDecision}); err != nil {
+	if err = m.Record(ctx, memory.Node{Key: "a/two", Kind: memory.KindDecision}); err != nil {
 		t.Fatal(err)
 	}
 	unreadable := filepath.Join(dir, "a", "two.md")
@@ -130,12 +130,12 @@ func TestSearchRankedFallsBackToRecencyOnPartialTermMatch(t *testing.T) {
 		{"c/middle", "2026-03-01T00:00:00Z"},
 	}
 	for _, c := range cases {
-		n := contracts.Node{Key: c.key, Kind: contracts.KindDecision, Body: "neublock migration", Meta: map[string]string{"capturedAt": c.capturedAt}}
+		n := memory.Node{Key: c.key, Kind: memory.KindDecision, Body: "neublock migration", Meta: map[string]string{"capturedAt": c.capturedAt}}
 		if err := m.Record(ctx, n); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := m.Search(ctx, contracts.Query{Text: "neubl", Ranked: true})
+	got, err := m.Search(ctx, memory.Query{Text: "neubl", Ranked: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,13 +155,13 @@ func TestSearchRankedKeepsTextHitsAboveFallback(t *testing.T) {
 	m := newTestMem(t)
 	now := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	m.now = func() time.Time { return now }
-	if err := m.Record(ctx, contracts.Node{Key: "a/partial", Kind: contracts.KindDecision, Body: "neublock", Meta: map[string]string{"capturedAt": "2026-05-31T00:00:00Z"}}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "a/partial", Kind: memory.KindDecision, Body: "neublock", Meta: map[string]string{"capturedAt": "2026-05-31T00:00:00Z"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Record(ctx, contracts.Node{Key: "b/exact", Kind: contracts.KindDecision, Body: "neubl", Meta: map[string]string{"capturedAt": "2020-01-01T00:00:00Z"}}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "b/exact", Kind: memory.KindDecision, Body: "neubl", Meta: map[string]string{"capturedAt": "2020-01-01T00:00:00Z"}}); err != nil {
 		t.Fatal(err)
 	}
-	got, err := m.Search(ctx, contracts.Query{Text: "neubl", Ranked: true})
+	got, err := m.Search(ctx, memory.Query{Text: "neubl", Ranked: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestSearchRankedKeepsTextHitsAboveFallback(t *testing.T) {
 	}
 }
 
-func keysOf(ns []contracts.Node) []string {
+func keysOf(ns []memory.Node) []string {
 	out := make([]string, 0, len(ns))
 	for _, n := range ns {
 		out = append(out, n.Key)
@@ -196,7 +196,7 @@ func TestWritesFailWhenLockCannotBeTaken(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	err = m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision})
+	err = m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision})
 	if err == nil {
 		t.Fatal("Record proceeded without the cross-process lock")
 	}
@@ -213,7 +213,7 @@ func TestVaultAndNotesArePrivate(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, m)
-	if err := m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision}); err != nil {
 		t.Fatal(err)
 	}
 	cases := []struct {
@@ -249,9 +249,9 @@ func TestFrontmatterKeyWithColonCannotBreakOut(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			n := contracts.Node{Key: "a/one", Kind: contracts.KindDecision, Title: "Kept", Meta: c.meta}
+			n := memory.Node{Key: "a/one", Kind: memory.KindDecision, Title: "Kept", Meta: c.meta}
 			back := unmarshalNode("a/one", []byte(marshalNode(n)))
-			if back.Kind != contracts.KindDecision {
+			if back.Kind != memory.KindDecision {
 				t.Errorf("Kind hijacked: %q", back.Kind)
 			}
 			if back.Title != "Kept" {
@@ -269,10 +269,10 @@ func TestFrontmatterKeyWithColonCannotBreakOut(t *testing.T) {
 func TestSearchPrunesCacheEntriesForVanishedFiles(t *testing.T) {
 	ctx := context.Background()
 	m := newTestMem(t)
-	if err := m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision, Body: "nats"}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision, Body: "nats"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Search(ctx, contracts.Query{Text: "nats"}); err != nil {
+	if _, err := m.Search(ctx, memory.Query{Text: "nats"}); err != nil {
 		t.Fatal(err)
 	}
 	if len(m.parseCache) != 1 {
@@ -281,7 +281,7 @@ func TestSearchPrunesCacheEntriesForVanishedFiles(t *testing.T) {
 	if err := os.Remove(filepath.Join(m.root.Name(), "a", "one.md")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Search(ctx, contracts.Query{Text: "nats"}); err != nil {
+	if _, err := m.Search(ctx, memory.Query{Text: "nats"}); err != nil {
 		t.Fatal(err)
 	}
 	if len(m.parseCache) != 0 {
@@ -297,7 +297,7 @@ func TestLocateReturnsAbsoluteFileURIFromRelativeRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, m)
-	if err = m.Record(ctx, contracts.Node{Key: "acme/fact", Kind: contracts.KindDecision}); err != nil {
+	if err = m.Record(ctx, memory.Node{Key: "acme/fact", Kind: memory.KindDecision}); err != nil {
 		t.Fatal(err)
 	}
 	loc, err := m.Locate(ctx, "acme/fact")
@@ -325,14 +325,14 @@ func TestWaitingWritersHonourContextWhileLockIsHeld(t *testing.T) {
 	defer cancel()
 	inFlight := make(chan error, 1)
 	go func() {
-		inFlight <- m.Record(ctx, contracts.Node{Key: "a/one", Kind: contracts.KindDecision})
+		inFlight <- m.Record(ctx, memory.Node{Key: "a/one", Kind: memory.KindDecision})
 	}()
 	waitForGateHeld(t, m)
 	short, stop := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer stop()
 	waiting := make(chan error, 1)
 	go func() {
-		waiting <- m.Record(short, contracts.Node{Key: "a/two", Kind: contracts.KindDecision})
+		waiting <- m.Record(short, memory.Node{Key: "a/two", Kind: memory.KindDecision})
 	}()
 	select {
 	case err = <-waiting:
@@ -362,13 +362,13 @@ func TestCancelledWaitReleasesGate(t *testing.T) {
 	must(t, err)
 	short, stop := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer stop()
-	if err = m.Record(short, contracts.Node{Key: "a/one", Kind: contracts.KindDecision}); !errors.Is(err, context.DeadlineExceeded) {
+	if err = m.Record(short, memory.Node{Key: "a/one", Kind: memory.KindDecision}); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("blocked writer: want context.DeadlineExceeded, got %v", err)
 	}
 	must(t, release())
 	later, stopLater := context.WithTimeout(context.Background(), hangGuard)
 	defer stopLater()
-	must(t, m.Record(later, contracts.Node{Key: "a/two", Kind: contracts.KindDecision}))
+	must(t, m.Record(later, memory.Node{Key: "a/two", Kind: memory.KindDecision}))
 }
 
 const hangGuard = 5 * time.Second

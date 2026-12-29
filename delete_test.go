@@ -4,14 +4,14 @@ import (
 	"context"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
 )
 
 func TestDeleteRemovesNode(t *testing.T) {
 	m := mustNew(t, t.TempDir())
 	closeOnCleanup(t, m)
 	ctx := context.Background()
-	if err := m.Record(ctx, contracts.Node{Key: "a/b", Kind: contracts.KindDecision}); err != nil {
+	if err := m.Record(ctx, memory.Node{Key: "a/b", Kind: memory.KindDecision}); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Delete(ctx, "a/b"); err != nil {

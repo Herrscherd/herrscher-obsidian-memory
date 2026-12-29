@@ -8,10 +8,12 @@ import (
 	"strconv"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/memory"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 func init() {
-	contracts.Register(contracts.Plugin{
+	plugin.Register(plugin.Plugin{
 		Manifest: contracts.Manifest{
 			Kind:     "obsidian",
 			Category: contracts.CategoryMemory,
@@ -24,7 +26,7 @@ func init() {
 		},
 		Catalog: setupCatalog{},
 		Setup:   setupDeclaration(),
-		Memory: func(_ context.Context, cfg contracts.PluginConfig) (contracts.Memory, error) {
+		Memory: func(_ context.Context, cfg contracts.PluginConfig) (memory.Memory, error) {
 			root := cfg.Get(vaultSetting)
 			if root == "" {
 				home, err := os.UserHomeDir()
